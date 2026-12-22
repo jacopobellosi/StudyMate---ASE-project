@@ -25,7 +25,16 @@ function SignUpForm() {
     const { name, email, password } = state;
 
     try {
-      const response = await axios.post(`http://127.0.0.1:5000/users/?username=${name}&email=${email}&password=${password}`);
+      const userData = new URLSearchParams();
+      userData.append("username", name);
+      userData.append("email", email);
+      userData.append("password", password);
+
+      const response = await axios.post(`http://127.0.0.1:5000/users/`, userData, {
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        }
+      });
       console.log(response.data);
       setErrorMessage(""); // Clear error message
 

@@ -6,7 +6,7 @@ def inspect_db():
     with Session(engine) as session:
         users = crud.list_users(session)
         for user in users:
-            print(f"ID: {user.id}, Username: {user.username}, Email: {user.email}, Password: {user.password},,Signup Date: {user.signup_date}")
+            print(f"ID: {user.id}, Username: {user.username}, Email: {user.email}, Signup Date: {user.signup_date}")
         #show every coloumn in the users table
         print(users[0].__table__.columns.keys())
 

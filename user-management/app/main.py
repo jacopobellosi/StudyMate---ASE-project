@@ -1,16 +1,19 @@
-from fastapi import FastAPI, Depends, HTTPException, status
+from fastapi import FastAPI, Depends, Form, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
+import os
+import secrets
 from jose import JWTError, jwt
 
 from .database import Base, engine, get_db
 from . import crud, schemas
 from typing import List, Optional
 
-# Secret key to encode and decode JWT tokens
-SECRET_KEY = "your_secret_key"
+# Key that signs the JWT tokens. Set JWT_SECRET_KEY to keep users logged in
+# across restarts; without it a random key is generated at startup.
+SECRET_KEY = os.getenv("JWT_SECRET_KEY") or secrets.token_hex(32)
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 
@@ -82,13 +85,26 @@ def get_user_id_from_token(token: str = Depends(oauth2_scheme)):
 def read_root():
     return {"Hello": "World"}
 
-@app.post("/users/")
-def create_user(email: str, username: str, password: str, db: Session = Depends(get_db)):
+@app.post("/users/", response_model=schemas.UserRead)
+def create_user(
+    email: str = Form(...),
+    username: str = Form(...),
+    password: str = Form(...),
+    db: Session = Depends(get_db),
+):
     db_user = crud.get_user_by_email(db, email=email)
     if db_user:
         raise HTTPException(status_code=400, detail="Email already registered")
     user = schemas.UserCreate(email=email, username=username, password=password)
-    return crud.create_user(db=db, user=user)
+    created = crud.create_user(db=db, user=user)
+    # Build the response field by field so the password hash is never returned.
+    return {
+        "id": created.id,
+        "username": created.username,
+        "email": created.email,
+        "profile_pic": created.profile_pic,
+        "signup_date": created.signup_date,
+    }
 
 @app.post("/token", response_model=schemas.Token)
 def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):

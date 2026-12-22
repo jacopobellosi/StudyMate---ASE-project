@@ -41,6 +41,8 @@ docker compose up --build
 
 The paraphrasing service requires an `OPENAI_API_KEY` environment variable (set it in a `.env` file or export it before running).
 
+The user management service signs login tokens with `JWT_SECRET_KEY`. If it is not set, a random key is generated at each start and users have to log in again after a restart.
+
 ## License
 
 MIT
