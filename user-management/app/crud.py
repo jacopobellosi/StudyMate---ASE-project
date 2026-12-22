@@ -13,8 +13,9 @@ def get_user_by_email(db: Session, email: str):
 
 
 def create_user(db: Session, user: schemas.UserCreate):
-    #user.password = get_password_hash(user.password)
-    db_user = models.User(**user.dict())
+    data = user.dict()
+    data["password"] = get_password_hash(data["password"])
+    db_user = models.User(**data)
     db.add(db_user)
     db.commit()
     db.refresh(db_user)
@@ -102,13 +103,15 @@ def list_summaries_for_user(db: Session, user_id: int):
     )
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
-    return bcrypt.checkpw(plain_password.encode('utf-8'), hashed_password.encode('utf-8'))
+    try:
+        return bcrypt.checkpw(plain_password.encode('utf-8'), hashed_password.encode('utf-8'))
+    except ValueError:
+        # The stored value is not a bcrypt hash (account created before hashing).
+        return False
 
 def authenticate_user(db: Session, email: str, password: str):
     user = get_user_by_email(db, email)
-    #if not user or not verify_password(password, user.password):
-    #    return False
-    if user.password != password:
+    if not user or not verify_password(password, user.password):
         return False
     return user
 
